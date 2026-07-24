@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stocks, from zero — learn investing by playing</title>
+<style>
+  :root{
+    --bg:#11151c; --card:#1b2230; --card2:#232c3d; --ink:#eef2f8; --dim:#8a97ab;
+    --line:#33405a; --good:#3ddc84; --bad:#ff6b6b; --accent:#ffd23f; --accent2:#57b8ff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    display:flex; min-height:100vh; align-items:center; justify-content:center; padding:24px;
+  }
+  .wrap{width:100%; max-width:520px}
+  h1{font-size:32px; margin:0 0 8px; text-align:center}
+  .pitch{color:var(--dim); text-align:center; margin:0 0 28px; font-size:17px}
+  .pitch b{color:var(--ink)}
+
+  a.card{
+    display:block; text-decoration:none; color:inherit;
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:20px 22px; margin-bottom:16px; transition:border-color .15s, transform .05s;
+  }
+  a.card:hover{border-color:var(--accent2)}
+  a.card:active{transform:translateY(1px)}
+  .card .t{font-size:20px; font-weight:700; margin-bottom:4px}
+  .card .d{color:var(--dim); font-size:15px}
+  .card .idea{
+    display:inline-block; margin-top:10px; font-weight:700; font-size:14px;
+    background:var(--card2); border:1px solid var(--line); border-radius:9px; padding:6px 10px;
+  }
+  .good{color:var(--good)} .bad{color:var(--bad)} .accent{color:var(--accent)} .accent2{color:var(--accent2)}
+  .op{color:var(--dim)}
+
+  .note{
+    text-align:center; color:var(--dim); font-size:14px; margin-top:22px;
+    border-top:1px solid var(--line); padding-top:18px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🍋 Stocks, from zero</h1>
+  <p class="pitch">Two tiny games that teach how a <b>business</b> and the <b>stock market</b>
+  actually work — starting from nothing. No jargon, no sign-up, nothing to install.</p>
+
+  <a class="card" href="lemonade-week.html">
+    <div class="t">🍋 Run a lemonade stand</div>
+    <div class="d">Read the weather, decide how many cups to make and what to charge, keep as much
+    profit as you can. This is what a <b>business</b> is.</div>
+    <div class="idea"><span class="good">money in</span> <span class="op">−</span>
+      <span class="bad">cost</span> <span class="op">=</span> <span class="accent">profit</span></div>
+  </a>
+
+  <a class="card" href="lemonade-market.html">
+    <div class="t">📈 Invest in the stands</div>
+    <div class="d">Don't run a stand — <b>own</b> a piece of three of them. Read each one's outlook,
+    buy before it rises, sell before it falls. This is the <b>stock market</b>.</div>
+    <div class="idea"><span class="accent2">buy low</span> <span class="op">→</span>
+      <span class="good">sell high</span> <span class="op">=</span> <span class="accent">profit</span></div>
+  </a>
+
+  <p class="note">Very early prototype — rough on purpose. I'm testing whether it's actually
+  <i>fun</i> to learn this way. Any feedback is hugely appreciated. 🙏</p>
+</div>
+</body>
+</html>

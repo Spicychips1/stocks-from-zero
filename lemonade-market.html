@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🍋 Lemonade Market — prototype</title>
+<style>
+  /* Grey-box prototype #2 — the INVESTOR loop. No art on purpose.
+     Testing one thing: is PICKING stands as fun as RUNNING one? */
+  :root{
+    --bg:#11151c; --card:#1b2230; --card2:#232c3d; --ink:#eef2f8; --dim:#8a97ab;
+    --line:#33405a; --good:#3ddc84; --bad:#ff6b6b; --accent:#ffd23f; --accent2:#57b8ff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    display:flex; min-height:100vh; align-items:center; justify-content:center; padding:20px;
+  }
+  .app{width:100%; max-width:480px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:24px}
+  h1{font-size:28px; margin:0 0 4px}
+  h2{font-size:20px; margin:0 0 16px}
+  .sub{color:var(--dim); margin:0 0 20px}
+  .good{color:var(--good)} .bad{color:var(--bad)} .accent{color:var(--accent)} .dim{color:var(--dim)} .accent2{color:var(--accent2)}
+  .big{font-size:44px; font-weight:800; font-variant-numeric:tabular-nums; text-align:center; margin:8px 0}
+
+  .top{display:flex; justify-content:space-between; align-items:center; margin-bottom:6px}
+  .top .week{color:var(--dim); font-size:14px}
+  .top .cash{font-size:15px; color:var(--dim)}
+  .top .cash b{color:var(--accent); font-size:17px; font-variant-numeric:tabular-nums}
+  .worth{color:var(--dim); font-size:13px; text-align:right; margin-bottom:14px}
+  .worth b{color:var(--ink); font-variant-numeric:tabular-nums}
+
+  .dots{display:flex; gap:6px; justify-content:center; margin-bottom:14px}
+  .dot{width:9px; height:9px; border-radius:50%; background:var(--line)}
+  .dot.done{background:var(--good)} .dot.now{background:var(--accent)}
+
+  .stand{background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px}
+  .stand .head{display:flex; justify-content:space-between; align-items:baseline}
+  .stand .name{font-weight:700; font-size:17px}
+  .stand .price{font-variant-numeric:tabular-nums; font-weight:700}
+  .stand .outlook{display:flex; gap:8px; align-items:center; margin:8px 0 4px}
+  .stand .outlook .oe{font-size:22px}
+  .stand .outlook .ol{font-weight:600}
+  .stand .blurb{color:var(--dim); font-size:14px; margin-bottom:10px}
+  .stand .trade{display:flex; align-items:center; gap:10px; justify-content:space-between}
+  .stand .own{color:var(--dim); font-size:14px; font-variant-numeric:tabular-nums}
+  .stand .own b{color:var(--ink)}
+  .steppers{display:flex; gap:8px}
+  .steppers button{
+    width:auto; margin:0; padding:8px 14px; font-size:15px; border-radius:9px;
+    background:var(--card); color:var(--ink); border:1px solid var(--line);
+  }
+  .steppers button.buy{background:var(--accent2); color:#0a1626; border-color:transparent; font-weight:700}
+  .steppers button:disabled{opacity:.35; cursor:default}
+
+  button.primary{
+    width:100%; font:inherit; font-weight:700; font-size:18px; color:#11151c;
+    background:var(--accent); border:0; border-radius:12px; padding:14px; margin-top:8px; cursor:pointer;
+  }
+  button.ghost{width:100%; font:inherit; font-weight:700; background:transparent; color:var(--ink);
+    border:1px solid var(--line); border-radius:12px; padding:12px; margin-top:8px; cursor:pointer}
+  button.primary:active,button.ghost:active{transform:translateY(1px)}
+
+  .rev{background:var(--card2); border-radius:12px; padding:12px 14px; margin-bottom:10px}
+  .rev .r1{display:flex; justify-content:space-between; align-items:baseline}
+  .rev .r1 .nm{font-weight:700}
+  .rev .r1 .mv{font-variant-numeric:tabular-nums; font-weight:700}
+  .rev .r2{color:var(--dim); font-size:13px; margin-top:2px}
+  .callout{text-align:center; font-weight:700; margin:14px 0 6px; min-height:22px}
+  .best{text-align:center; color:var(--dim); margin-top:12px; font-size:14px}
+  /* The one idea, front door — same shape as the operator game's profit strip. */
+  .formula{display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap;
+    background:var(--card2); border:1px solid var(--line); border-radius:12px;
+    padding:16px 12px; margin:2px 0; font-weight:800; font-size:18px; text-align:center}
+  .formula .op{color:var(--dim); font-weight:600}
+</style>
+</head>
+<body>
+<div class="app"><div class="card" id="screen"></div></div>
+
+<script>
+// ── Tunable model ──────────────────────────────────────────────────────────
+const WEEKS = 6;
+const START_CASH = 50;
+const START_PRICE = 10;
+const STANDS = [
+  { id:"bob", name:"🍋 Bob's Stand" },
+  { id:"mia", name:"🧃 Mia's Stand" },
+  { id:"sam", name:"🥤 Sam's Stand" },
+];
+
+// An outlook is the SIGNAL the player reads. It biases the price move but never guarantees it
+// (the honest-forecast rule: trustworthy, with the occasional upset — that's the risk).
+const OUTLOOKS = {
+  great: { emoji:"🔥", label:"Booming", blurbs:[
+    "A festival is setting up right next door.","A heatwave hits all week.","The town fair moved onto their street."] },
+  good:  { emoji:"☀️", label:"Looking good", blurbs:[
+    "Warm and clear all week.","A steady crowd expected.","Word's getting around — regulars returning."] },
+  quiet: { emoji:"☁️", label:"Quiet", blurbs:[
+    "Nothing much on this week.","Grey skies, thin crowds.","A slow, ordinary week."] },
+  bad:   { emoji:"⛈", label:"Trouble", blurbs:[
+    "A rival stand just opened next door.","Roadworks are blocking the footpath.","Rain forecast most days."] },
+};
+const KINDS = ["great","good","quiet","bad"];
+
+const rnd  = (a,b) => a + Math.random()*(b-a);
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+
+// Resolve an outlook into a % price move. Sign usually matches the outlook; rare upset flips it.
+function resolvePct(kind){
+  const r = Math.random();
+  if (kind==="great") return r<0.10 ? rnd(-20,-8) : rnd(28,60);
+  if (kind==="good")  return r<0.12 ? rnd(-15,-5) : rnd(8,28);
+  if (kind==="quiet") return rnd(-12,12);
+  /* bad */           return r<0.12 ? rnd(8,22)   : rnd(-38,-10);
+}
+// Did the move defy its outlook? (for the "upset!" callout)
+const isUpset = (kind,pct) =>
+  (kind==="great"||kind==="good") ? pct<0 : (kind==="bad") ? pct>0 : false;
+
+// ── State ──────────────────────────────────────────────────────────────────
+let state;
+function reset(){
+  state = { week:1, cash:START_CASH,
+    stands: STANDS.map(s => ({ ...s, price:START_PRICE, shares:0, outlook:null })) };
+  assignOutlooks();
+}
+function assignOutlooks(){
+  state.stands.forEach(s => {
+    const kind = pick(KINDS);
+    s.outlook = { kind, blurb: pick(OUTLOOKS[kind].blurbs) };
+  });
+}
+const worth = () => state.cash + state.stands.reduce((t,s)=>t + s.shares*s.price, 0);
+const money = n => (n<0?"-$":"$") + Math.abs(Math.round(n));
+const bestScore = () => Number(localStorage.getItem("lw_market_best") || "");
+
+// ── Screens ────────────────────────────────────────────────────────────────
+const el = document.getElementById("screen");
+
+function dots(){
+  let h = '<div class="dots">';
+  for (let i=1;i<=WEEKS;i++) h += `<span class="dot ${i<state.week?"done":i===state.week?"now":""}"></span>`;
+  return h+'</div>';
+}
+
+function title(){
+  const best = bestScore();
+  el.innerHTML = `
+    <h1>🍋 Lemonade Market</h1>
+    <p class="sub">Learn how the <b>stock market</b> works by investing in lemonade stands.
+    The whole trick:</p>
+    <div class="formula">
+      <span class="accent2">buy low</span>
+      <span class="op">→</span>
+      <span class="good">sell high</span>
+      <span class="op">=</span>
+      <span class="accent">profit</span>
+    </div>
+    <p class="sub" style="margin-top:16px">You don't run a stand — you <b>invest</b> in them.
+    Three stands, six weeks. Read each one's outlook, buy shares before they rise, sell before
+    they fall. Grow your $50 as much as you can.</p>
+    ${best ? `<div class="best">Best so far: <b class="accent">${money(best)}</b></div>`:``}
+    <button class="primary" id="go">Start investing ▶</button>`;
+  document.getElementById("go").onclick = () => { reset(); tradeScreen(); };
+}
+
+function tradeScreen(){
+  el.innerHTML = `
+    ${dots()}
+    <div class="top">
+      <span class="week">Week ${state.week} of ${WEEKS}</span>
+      <span class="cash">Cash: <b>${money(state.cash)}</b></span>
+    </div>
+    <div class="worth">Total worth: <b>${money(worth())}</b></div>
+    <div id="stands"></div>
+    <button class="primary" id="run">Run the week ▶</button>`;
+
+  const wrap = document.getElementById("stands");
+  state.stands.forEach(s => {
+    const o = OUTLOOKS[s.outlook.kind];
+    const row = document.createElement("div");
+    row.className = "stand";
+    row.innerHTML = `
+      <div class="head"><span class="name">${s.name}</span><span class="price">$${Math.round(s.price)}/share</span></div>
+      <div class="outlook"><span class="oe">${o.emoji}</span><span class="ol">${o.label}</span></div>
+      <div class="blurb">${s.outlook.blurb}</div>
+      <div class="trade">
+        <span class="own">You own <b>${s.shares}</b> (${money(s.shares*s.price)})</span>
+        <span class="steppers">
+          <button data-a="sell" ${s.shares===0?"disabled":""}>− Sell</button>
+          <button class="buy" data-a="buy" ${state.cash<s.price?"disabled":""}>+ Buy</button>
+        </span>
+      </div>`;
+    row.querySelectorAll("button").forEach(b => b.onclick = () => {
+      const p = Math.round(s.price);
+      if (b.dataset.a==="buy" && state.cash>=p){ state.cash-=p; s.shares++; }
+      if (b.dataset.a==="sell" && s.shares>0){ state.cash+=p; s.shares--; }
+      tradeScreen(); // re-render to update cash, worth, disabled states
+    });
+    wrap.appendChild(row);
+  });
+
+  document.getElementById("run").onclick = runWeek;
+}
+
+function runWeek(){
+  const results = state.stands.map(s => {
+    const pct = resolvePct(s.outlook.kind);
+    const oldP = Math.round(s.price);
+    s.price = Math.max(2, Math.round(s.price * (1 + pct/100)));
+    return { s, pct, oldP, newP: s.price, upset: isUpset(s.outlook.kind, pct) };
+  });
+  revealScreen(results);
+}
+
+function revealScreen(results){
+  const before = worth() - results.reduce((t,r)=>t + r.s.shares*(r.newP-r.oldP), 0); // worth pre-move
+  const now = worth();
+  const gain = now - before;
+
+  // Beginner tool: no percentages, no old→new prices. Just did it rise, and did YOU gain.
+  let rows = "";
+  results.forEach(r => {
+    const flat = Math.abs(r.pct)<3, up = r.pct>=0;
+    const dir = flat ? {w:"→ Flat", c:"dim"} : up ? {w:"↑ Rose", c:"good"} : {w:"↓ Fell", c:"bad"};
+    const held = r.s.shares*(r.newP-r.oldP);
+    const tag = r.upset ? ` · upset!` : ``;
+    let yours;
+    if (r.s.shares===0)  yours = `<span class="dim">You held none.</span>`;
+    else if (held>0)     yours = `<span class="good">You made ${money(held)}</span>`;
+    else if (held<0)     yours = `<span class="bad">You lost ${money(-held)}</span>`;
+    else                 yours = `<span class="dim">No change for you.</span>`;
+    rows += `
+      <div class="rev">
+        <div class="r1"><span class="nm">${r.s.name}</span>
+          <span class="mv ${dir.c}">${dir.w}${tag}</span></div>
+        <div class="r2">${yours}</div>
+      </div>`;
+  });
+
+  el.innerHTML = `
+    ${dots()}
+    <div class="top"><span class="week">Week ${state.week} results</span>
+      <span class="cash">Cash: <b>${money(state.cash)}</b></span></div>
+    <div class="big ${gain>=0?'good':'bad'}">${gain>=0?'+':''}${money(gain)}</div>
+    <div class="callout dim" style="font-weight:500;font-size:14px">your holdings this week</div>
+    ${rows}
+    <div class="worth" style="text-align:center;font-size:15px">Total worth now: <b>${money(now)}</b></div>
+    <button class="primary" id="next">${state.week>=WEEKS?'See how you did ▶':'Next week ▶'}</button>`;
+
+  document.getElementById("next").onclick = () => {
+    if (state.week>=WEEKS) return endScreen();
+    state.week++; assignOutlooks(); tradeScreen();
+  };
+}
+
+function endScreen(){
+  const final = worth();
+  const prev = bestScore();
+  const beat = !prev || final>prev;
+  if (beat) localStorage.setItem("lw_market_best", String(final));
+
+  el.innerHTML = `
+    <h2>Six weeks done</h2>
+    <div class="callout dim" style="font-weight:500">You turned $${START_CASH} into</div>
+    <div class="big ${final>=START_CASH?'good':'bad'}">${money(final)}</div>
+    ${beat ? `<div class="callout accent">🏆 New best!</div>`
+           : `<div class="best">Your best is still <b class="accent">${money(prev)}</b> — beat it.</div>`}
+    <button class="primary" id="again">Play again ▶</button>
+    <button class="ghost" id="menu">Back to start</button>`;
+  document.getElementById("again").onclick = () => { reset(); tradeScreen(); };
+  document.getElementById("menu").onclick = title;
+}
+
+title();
+</script>
+</body>
+</html>
